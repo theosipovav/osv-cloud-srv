@@ -20,21 +20,4 @@ coverage.xml
 *.log
 .DS_Store
 Thumbs.db
-
-# Environment
-.env
-.env.local
-.env.*
-
-# Compiled and build artifacts
-*.pyc
-__pycache__/
-
-# Logs and temp files
-*.log
-*.tmp
-
-# Editors
-.vscode/
-.idea/
 ```

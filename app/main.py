@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.models.user import Base, engine, get_db
-from app.routers import auth, system, docker, logs
+from app.routers import auth, system, docker, logs, menu
 
 app = FastAPI(
     title="Server Monitoring API",
@@ -30,6 +30,7 @@ app.include_router(auth.router)
 app.include_router(system.router)
 app.include_router(docker.router)
 app.include_router(logs.router)
+app.include_router(menu.router)
 
 
 @app.get("/")
