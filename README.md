@@ -1,14 +1,149 @@
-у меня есть домашний сервер
-мне необходимо написать сервис Python (FastAPI) который будет запущен и работать вместе с базой данных mysql
-Mysql установлен локально
+# Server Monitoring API
 
-сервис должен иметь следующий функционал
-1. авторизация
-1.1. вход по логину и паролю, возвращает jwt token
-1.2. если в БД нет пользователей то предложить регистрацию
-1.3. выход
-2. получить информацию о ресурсах ОС (ос debian 13, использовать иструменты htop, free и другие)
-3. получить информацию о запущенных докерах
-4. посмотреть журнал логов сервера
+FastAPI сервис для мониторинга домашнего сервера с авторизацией через JWT токены.
 
+## Функционал
 
+1. **Авторизация**
+   - Вход по логину и паролю (возвращает JWT token)
+   - Регистрация первого пользователя (если пользователей нет в БД)
+   - Выход из системы
+
+2. **Мониторинг ресурсов ОС**
+   - Информация о CPU (ядра, load average)
+   - Информация о RAM (использование памяти)
+   - Информация о диске (свободное место)
+   - Uptime сервера
+
+3. **Docker контейнеры**
+   - Список запущенных контейнеров
+   - Логи конкретных контейнеров
+   - Список Docker образов
+
+4. **Журналы логов**
+   - Системные логи (journalctl)
+   - Только ошибки
+   - Логи аутентификации (auth.log/syslog)
+   - Логи Docker контейнеров
+
+## Установка
+
+### 1. Создание базы данных MySQL
+
+```sql
+CREATE DATABASE server_monitoring CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'server_admin'@'localhost' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON server_monitoring.* TO 'server_admin'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+### 2. Настройка переменных окружения
+
+Скопируйте `.env.example` в `.env` и настройте параметры:
+
+```bash
+cp .env.example .env
+```
+
+Отредактируйте `.env`:
+- `SECRET_KEY` - секретный ключ для JWT (измените на случайную строку)
+- `MYSQL_USER`, `MYSQL_PASSWORD` - учетные данные MySQL
+
+### 3. Установка зависимостей
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Запуск сервиса
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+## API Endpoints
+
+### Авторизация
+
+| Метод | Endpoint | Описание |
+|-------|----------|----------|
+| POST | `/auth/register` | Регистрация нового пользователя |
+| POST | `/auth/login` | Вход (получение JWT token) |
+| POST | `/auth/logout` | Выход |
+
+### Система
+
+| Метод | Endpoint | Описание |
+|-------|----------|----------|
+| GET | `/system/resources` | Информация о ресурсах ОС |
+
+### Docker
+
+| Метод | Endpoint | Описание |
+|-------|----------|----------|
+| GET | `/docker/containers` | Список запущенных контейнеров |
+| GET | `/docker/containers/{id}/logs` | Логи контейнера |
+| GET | `/docker/images` | Список образов |
+
+### Логи
+
+| Метод | Endpoint | Описание |
+|-------|----------|----------|
+| GET | `/logs/system` | Системные логи |
+| GET | `/logs/system/errors` | Только ошибки |
+| GET | `/logs/docker/{name}` | Логи Docker контейнера |
+| GET | `/logs/auth` | Логи аутентификации |
+
+## Использование
+
+### 1. Регистрация первого пользователя
+
+```bash
+curl -X POST "http://localhost:8000/auth/register" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "secure_password"}'
+```
+
+### 2. Вход и получение токена
+
+```bash
+curl -X POST "http://localhost:8000/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "secure_password"}'
+```
+
+Ответ:
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "bearer"
+}
+```
+
+### 3. Запрос к защищенному endpoint
+
+```bash
+curl -X GET "http://localhost:8000/system/resources" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+```
+
+## Документация API
+
+После запуска сервиса откройте в браузере:
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
+
+## Требования к системе
+
+- Python 3.10+
+- MySQL 8.0+
+- Docker (опционально, для функционала Docker)
+- Debian 13 (для полного функционала мониторинга)
+
+## Безопасность
+
+⚠️ **Важно**: 
+- Измените `SECRET_KEY` в production
+- Используйте HTTPS в production
+- Настройте firewall для ограничения доступа
+- Регулярно обновляйте зависимости
