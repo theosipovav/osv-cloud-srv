@@ -26,6 +26,20 @@ FastAPI сервис для мониторинга домашнего серве
    - Логи аутентификации (auth.log/syslog)
    - Логи Docker контейнеров
 
+5. **Управление пунктами меню**
+   - Добавление новых пунктов меню (кнопок-ссылок на подразделы)
+   - Удаление пунктов меню
+   - Редактирование пунктов меню
+   - Получение списка всех пунктов меню
+   - Переключение активности пунктов меню
+   
+   Каждый пункт меню содержит:
+   - Название иконки Lucide (обязательно)
+   - Заголовок кнопки (обязательно)
+   - Описание кнопки (опционально)
+   - Очередность отображения (обязательно)
+   - Ссылка на подраздел (обязательно)
+
 ## Установка
 
 ### 1. Создание базы данных MySQL
@@ -94,6 +108,18 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 | GET | `/logs/docker/{name}` | Логи Docker контейнера |
 | GET | `/logs/auth` | Логи аутентификации |
 
+### Пункты меню (требуется авторизация для создания/удаления)
+
+| Метод | Endpoint | Описание |
+|-------|----------|----------|
+| GET | `/menu` | Список активных пунктов меню (отсортировано по очередности) |
+| GET | `/menu/all` | Все пункты меню (включая неактивные) |
+| POST | `/menu` | Добавить новый пункт меню |
+| GET | `/menu/{id}` | Получить пункт меню по ID |
+| PUT | `/menu/{id}` | Обновить пункт меню |
+| DELETE | `/menu/{id}` | Удалить пункт меню |
+| PATCH | `/menu/{id}/toggle` | Переключить статус активности пункта меню
+
 ## Использование
 
 ### 1. Регистрация первого пользователя
@@ -124,6 +150,75 @@ curl -X POST "http://localhost:8000/auth/login" \
 
 ```bash
 curl -X GET "http://localhost:8000/system/resources" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+```
+
+### 4. Добавление пункта меню
+
+Пример добавления кнопки для перехода на Jellyfin:
+
+```bash
+curl -X POST "http://localhost:8000/menu" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -d '{
+    "icon": "film",
+    "title": "Jellyfin",
+    "description": "Медиасервер для фильмов и сериалов",
+    "order": 1,
+    "url": "https://jellyfin.osvcloud.ru"
+  }'
+```
+
+Пример добавления кнопки для Git-сервиса:
+
+```bash
+curl -X POST "http://localhost:8000/menu" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -d '{
+    "icon": "git-branch",
+    "title": "Git",
+    "description": "Репозиторий кода",
+    "order": 2,
+    "url": "https://git.osvcloud.ru"
+  }'
+```
+
+### 5. Получение списка пунктов меню
+
+```bash
+curl -X GET "http://localhost:8000/menu"
+```
+
+Ответ:
+```json
+[
+  {
+    "id": 1,
+    "icon": "film",
+    "title": "Jellyfin",
+    "description": "Медиасервер для фильмов и сериалов",
+    "order": 1,
+    "url": "https://jellyfin.osvcloud.ru",
+    "is_active": true
+  },
+  {
+    "id": 2,
+    "icon": "git-branch",
+    "title": "Git",
+    "description": "Репозиторий кода",
+    "order": 2,
+    "url": "https://git.osvcloud.ru",
+    "is_active": true
+  }
+]
+```
+
+### 6. Удаление пункта меню
+
+```bash
+curl -X DELETE "http://localhost:8000/menu/1" \
   -H "Authorization: Bearer YOUR_TOKEN_HERE"
 ```
 
